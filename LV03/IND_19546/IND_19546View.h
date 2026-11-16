@@ -10,22 +10,13 @@ class CIND19546View : public CView
 {
 protected: // create from serialization only
 	CIND19546View() noexcept;
-	bool m_showGrid = true;
 	DECLARE_DYNCREATE(CIND19546View)
 
 // Attributes
 public:
 	CIND19546Doc* GetDocument() const;
-	DImage* m_pieces[9];
 
 // Operations
-public:
-	void Translate(CDC* pDC, float dX, float dY, bool rightMultiply);
-	void Scale(CDC* pDC, float sX, float sY, bool rightMultiply);
-	void Rotate(CDC* pDC, float angle, bool rightMultiply);
-	void Mirror(CDC* pDC, bool mx, bool my, bool rightMultiply);
-	void DrawPuzzlePiece(CDC* pDC, DImage* img, float x, float y,
-		float angle, float sx, float sy, bool mx, bool my);
 
 // Overrides
 public:
@@ -45,12 +36,32 @@ public:
 #endif
 
 protected:
+	static const int PIECE_COUNT = 9;
+	static const int BLUE_PIECE = 5; //indeks
 
+	DImage m_img[PIECE_COUNT];
+	float m_blueX;
+	float m_blueY;
+
+	void Translate(CDC* pDC, float dX, float dY, bool rightMultiply);
+	void Scale(CDC* pDC, float sX, float sY, bool rightMultiply);
+	void Rotate(CDC* pDC, float angle, bool rightMultiply);
+	void Mirror(CDC* pDC, bool mx, bool my, bool rightMultiply);
+
+	void DrawGrid(CDC* pDC);
+
+	void LoadImages();
+	void FilterPiece(DImage* img, bool blue);
+
+	void DrawPuzzlePiece(CDC* pDC, DImage* img, float x, float y,
+		float angle, float sx, float sy, bool mx, bool my);
 // Generated message map functions
 protected:
 	DECLARE_MESSAGE_MAP()
 public:
-	afx_msg void OnChar(UINT nChar, UINT nRepCnt, UINT nFlags);
+//	afx_msg void OnChar(UINT nChar, UINT nRepCnt, UINT nFlags);
+	afx_msg BOOL OnEraseBkgnd(CDC* pDC);
+	afx_msg void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags);
 };
 
 #ifndef _DEBUG  // debug version in IND_19546View.cpp
