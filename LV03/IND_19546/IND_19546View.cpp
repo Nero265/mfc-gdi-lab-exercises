@@ -42,7 +42,7 @@ static const PieceInfo PIECES[9] = {
 	{ 2,   76.0f, true,  11.0f, -8.0f },   // p5
 	{ 7, -113.0f, true,   0.0f, -8.0f },   // p6 (plavi)
 	{ 1,  125.0f, true,  11.0f, -1.0f },   // p7
-	{ 8, -161.0f, true,   5.0f,  8.0f },   // p8
+	{ 8, -161.0f, true,   5.0f,  4.0f },   // p8
 	{ 3, -107.0f, true,  -4.0f,  2.0f },   // p9
 };
 
@@ -272,8 +272,10 @@ void CIND19546View::DrawPuzzlePiece(CDC* pDC, DImage* img, float x, float y,
 	srcDC.SetBkColor(clrSaveBk);
 
 	// svetske transformacije (redom kojim su napisane)
-	int saved = pDC->SaveDC();
 	pDC->SetGraphicsMode(GM_ADVANCED);
+
+	XFORM xfOld;
+	pDC->GetWorldTransform(&xfOld);
 
 	Translate(pDC, -w / 2.0f, -h / 2.0f, true);
 	Scale(pDC, sx, sy, true);
@@ -284,10 +286,11 @@ void CIND19546View::DrawPuzzlePiece(CDC* pDC, DImage* img, float x, float y,
 	// transparentan prikaz: maska AND, pa slika OR
 	pDC->SetTextColor(RGB(0, 0, 0));
 	pDC->SetBkColor(RGB(255, 255, 255));
+
 	pDC->BitBlt(0, 0, w, h, &maskDC, 0, 0, SRCAND);
 	pDC->BitBlt(0, 0, w, h, &srcDC, 0, 0, SRCPAINT);
 
-	pDC->RestoreDC(saved);
+	pDC->SetWorldTransform(&xfOld);
 
 	srcDC.SelectObject(pOldSrc);
 	maskDC.SelectObject(pOldMask);
