@@ -20,30 +20,30 @@
 
 const float PI = 3.14159265358979f;
 // Mreza 3x3: gornji levi ugao slagalice, velicina polja, velicina slike dela
-const float START_X = 25.0f;
-const float START_Y = 25.0f;
-const float TILE = 150.0f;
-const float PIECE_SIZE = 256.0f;
-
+static const int   BLUE_PIECE = 4;        // indeks (0..8) dela koji je drugacije boje
+static const float BLUE_X = 107;          // konacni polozaj plavog dela
+static const float BLUE_Y = 245;
+static const float STEP = 10;           // pomeraj plavog dela po pritisku na taster
 
 struct PieceInfo
 {
 	int   slot;       // mesto u slagalici 0..8 (red * 3 + kolona)
-	float angleDeg;   // ugao
-	bool  mirrorX;
-	float offX, offY; // fino podesavanje
+	float angleDeg;   // ugao rotacije u stepenima
+	bool  mirrorX;    // preslikavanje po X osi
+	float offX, offY; // fino podesavanje pozicije
 };
 
+
 static const PieceInfo PIECES[9] = {
-	{ 0,  155.0f, true,   8.0f,  3.0f },   // p1
-	{ 4,  -58.0f, true,  -6.0f, -5.0f },   // p2 (lice)
-	{ 5,  -72.0f, true,  -5.0f, -3.0f },   // p3
-	{ 6,  -19.0f, true,  -3.0f, -9.0f },   // p4
-	{ 2,   76.0f, true,  11.0f, -8.0f },   // p5
-	{ 7, -113.0f, true,   0.0f, -8.0f },   // p6 (plavi)
-	{ 1,  125.0f, true,  11.0f, -1.0f },   // p7
-	{ 8, -161.0f, true,   5.0f,  4.0f },   // p8
-	{ 3, -107.0f, true,  -4.0f,  2.0f },   // p9
+	{ 0,  155.0f, true,   8.0f,  3.0f },   // 1.bmp
+	{ 8,  -58.0f, true,  -6.0f, -5.0f },   // 2.bmp
+	{ 6,  -72.0f, true,  -5.0f, -3.0f },   // 3.bmp
+	{ 5,  -19.0f, true,  -3.0f, -9.0f },   // 4.bmp
+	{ 3,   76.0f, true,  11.0f, -8.0f },   // 5.bmp
+	{ 7, -113.0f, true,   0.0f, -8.0f },   // 6.bmp
+	{ 1,  125.0f, true,  11.0f, -1.0f },   // 7.bmp
+	{ 4, -161.0f, true,   5.0f,  4.0f },   // 8.bmp
+	{ 2, -107.0f, true,  -4.0f,  2.0f },   // 9.bmp 
 };
 
 // CIND19546View
@@ -65,8 +65,8 @@ END_MESSAGE_MAP()
 CIND19546View::CIND19546View() noexcept
 {
 	// TODO: add construction code here
-	m_blueX = 600.0f;   // pocetni polozaj van slagalice
-	m_blueY = 400.0f;
+	m_blueX = 560.0f;   // pocetni polozaj van slagalice
+	m_blueY = 250.0f;
 	LoadImages();
 
 }
@@ -118,46 +118,34 @@ void CIND19546View::OnDraw(CDC* pDC)
 
 	// TODO: add draw code for native data here
 	// sve se crta u memorijski DC
+	// Memorijski DC sa kompatibilnom bitmapom velicine prozora
 	CDC memDC;
 	memDC.CreateCompatibleDC(pDC);
 	CBitmap bmp;
 	bmp.CreateCompatibleBitmap(pDC, rc.Width(), rc.Height());
 	CBitmap* pOldBmp = memDC.SelectObject(&bmp);
 
-	memDC.FillSolidRect(rc, RGB(255, 255, 255));
-	memDC.SetGraphicsMode(GM_ADVANCED);
+	memDC.FillSolidRect(&rc, RGB(255, 255, 255));
+	memDC.SetGraphicsMode(GM_ADVANCED);   // obavezno za svetske transformacije
 
 	DrawGrid(&memDC);
 
-	for (int i = 0; i < PIECE_COUNT; i++)
-	{
-		if (!m_img[i].isValid())
-			continue;
+	// Delovi slagalice: (x, y) centra bitmape, ugao (stepeni), sx, sy, mirror x, mirror y
+	DrawPuzzlePiece(&memDC, &m_img[0], 102, 392, 18, 1, 1, true, false);
+	DrawPuzzlePiece(&memDC, &m_img[1], 394, 99, 273, 1, 1, true, false);
+	DrawPuzzlePiece(&memDC, &m_img[2], 399, 393, 342, 1, 1, true, false);
+	DrawPuzzlePiece(&memDC, &m_img[3], 404, 241, 23, 1, 1, true, false);
+	DrawPuzzlePiece(&memDC, &m_img[5], 101, 106, 183, 1, 1, true, false);
+	DrawPuzzlePiece(&memDC, &m_img[6], 257, 395, 60, 1, 1, true, false);
+	DrawPuzzlePiece(&memDC, &m_img[7], 259, 247, 86, 1, 1, true, false);
+	DrawPuzzlePiece(&memDC, &m_img[8], 243, 97, 286, 1, 1, true, false);
 
-		const PieceInfo& pi = PIECES[i];
-		float x, y;
+	// Plavi deo (pomera se strelicama) crtamo poslednji da bude iznad ostalih
+	DrawPuzzlePiece(&memDC, &m_img[BLUE_PIECE], m_blueX, m_blueY, 71, 1, 1, true, false);
 
-		if (i == BLUE_PIECE)
-		{
-			x = m_blueX;
-			y = m_blueY;
-		}
-		else
-		{
-			x = START_X + (pi.slot % 3 + 0.5f) * TILE;
-			y = START_Y + (pi.slot / 3 + 0.5f) * TILE;
-		}
-
-		float s = PIECE_SIZE / m_img[i].Width();
-
-		DrawPuzzlePiece(&memDC, &m_img[i],
-			x + pi.offX, y + pi.offY,
-			pi.angleDeg * PI / 180.0f,
-			s, s, pi.mirrorX, false);
-	}
-
-	// jedan prenos na ekran
+	// Prenos iz memorijskog DC-ja u DC prozora
 	pDC->BitBlt(0, 0, rc.Width(), rc.Height(), &memDC, 0, 0, SRCCOPY);
+
 	memDC.SelectObject(pOldBmp);
 }
 
@@ -190,112 +178,117 @@ void CIND19546View::LoadImages()
 	for (int i = 0; i < PIECE_COUNT; i++)
 	{
 		CString name;
-		name.Format(_T("p%d.bmp"), i + 1);
+		name.Format(_T("%d.bmp"), i + 1);
 
-		if (m_img[i].Load(name))
-			FilterPiece(&m_img[i], i == BLUE_PIECE);
+		m_img[i].Load(name);
+		if (i == BLUE_PIECE)
+			FilterBlue(&m_img[i]);
+		else
+			FilterGray(&m_img[i]);
+
 	}
 }
 
-void CIND19546View::FilterPiece(DImage* img, bool blue)
+void CIND19546View::FilterGray(DImage* img)
 {
-	unsigned char* p = img->GetDIBBits();
-	int bpp = img->BPP();
-	if (!p || bpp < 3)
+	if (!img->isValid())
 		return;
 
-	int n = img->Width() * img->Height();
-	unsigned char kb = p[0], kg = p[1], kr = p[2];
+	CBitmap* bmp = img->GetBitmap();
+	int size = img->Width() * img->Height() * 4;   // 32 bita po pikselu: B, G, R, A
+	unsigned char* buf = new unsigned char[size];
 
-	for (int i = 0; i < n; i++)
+	bmp->GetBitmapBits(size, buf);
+
+	for (int i = 0; i < size; i += 4)
 	{
-		unsigned char* px = p + i * bpp;
-		int b = px[0], g = px[1], r = px[2];
-
-		// pozadina, ili piksel na ivici koji je pomesan sa zelenom
-		bool isKey = (b == kb && g == kg && r == kr);
-		bool greenish = (g > 120) && (g - max(r, b) > 35);
-
-		if (isKey || greenish)
-		{
-			px[0] = kb; px[1] = kg; px[2] = kr;   // postaje tacna boja pozadine
-			continue;
-		}
-
-		int gr = 64 + (b + g + r) / 3;
-		if (gr > 255) gr = 255;
-
-		if (blue)
-		{
-			px[0] = (unsigned char)gr;
-			px[1] = 0;
-			px[2] = 0;
-		}
-		else
-		{
-			px[0] = px[1] = px[2] = (unsigned char)gr;
-		}
+		int gr = 64 + (buf[i] + buf[i + 1] + buf[i + 2]) / 3;
+		if (gr > 255)
+			gr = 255;
+		buf[i] = buf[i + 1] = buf[i + 2] = (unsigned char)gr;
 	}
 
-	img->Update();
+	bmp->SetBitmapBits(size, buf);
+	delete[] buf;
 }
 
-void CIND19546View::DrawPuzzlePiece(CDC* pDC, DImage* img, float x, float y,
-	float angle, float sx, float sy, bool mx, bool my)
+void CIND19546View::FilterBlue(DImage* img)
 {
+	if (!img->isValid())
+		return;
+
+	CBitmap* bmp = img->GetBitmap();
+	int size = img->Width() * img->Height() * 4;
+	unsigned char* buf = new unsigned char[size];
+
+	bmp->GetBitmapBits(size, buf);
+
+	for (int i = 0; i < size; i += 4)
+	{
+		int gr = 64 + (buf[i] + buf[i + 1] + buf[i + 2]) / 3;
+		if (gr > 255)
+			gr = 255;
+		buf[i] = (unsigned char)gr;       // B
+		buf[i + 1] = 0;                   // G
+		buf[i + 2] = 0;                   // R
+	}
+
+	bmp->SetBitmapBits(size, buf);
+	delete[] buf;
+}
+
+void CIND19546View::DrawPuzzlePiece(CDC* pDC, DImage* img, float x, float y, float angle, float sx, float sy, bool mx, bool my)
+{
+	if (!img->isValid())
+		return;
+
 	int w = img->Width();
 	int h = img->Height();
+
+	// 1. Bitmapa sa slikom dela i monohromatska bitmapa (maska)
+	CBitmap bmpImage;
+	bmpImage.CreateCompatibleBitmap(pDC, w, h);
+	CBitmap bmpMask;
+	bmpMask.CreateBitmap(w, h, 1, 1, NULL);
 
 	CDC srcDC, maskDC;
 	srcDC.CreateCompatibleDC(pDC);
 	maskDC.CreateCompatibleDC(pDC);
-
-	CBitmap bmpImage, bmpMask;
-	bmpImage.CreateCompatibleBitmap(pDC, w, h);
-	bmpMask.CreateBitmap(w, h, 1, 1, NULL);
-
 	CBitmap* pOldSrc = srcDC.SelectObject(&bmpImage);
 	CBitmap* pOldMask = maskDC.SelectObject(&bmpMask);
 
 	img->Draw(&srcDC, CRect(0, 0, w, h), CRect(0, 0, w, h));
 
-	// monohromatska maska: pozadina = belo, deo slagalice = crno
+	// 2. Maska: boja gornjeg levog piksela je pozadina (u masci postaje 1/belo, ostalo 0/crno)
 	COLORREF clrTopLeft = srcDC.GetPixel(0, 0);
-	COLORREF clrSaveBk = srcDC.SetBkColor(clrTopLeft);
+	srcDC.SetBkColor(clrTopLeft);
 	maskDC.BitBlt(0, 0, w, h, &srcDC, 0, 0, SRCCOPY);
 
-	// pozadina u izvornoj slici postaje crna
-	COLORREF clrSaveText = srcDC.SetTextColor(RGB(255, 255, 255));
+	// 3. Pozadinu na slici pretvaramo u crnu (slika AND maska)
+	srcDC.SetTextColor(RGB(255, 255, 255));
 	srcDC.SetBkColor(RGB(0, 0, 0));
 	srcDC.BitBlt(0, 0, w, h, &maskDC, 0, 0, SRCAND);
-	srcDC.SetTextColor(clrSaveText);
-	srcDC.SetBkColor(clrSaveBk);
 
-	// svetske transformacije (redom kojim su napisane)
-	pDC->SetGraphicsMode(GM_ADVANCED);
+	// 4. Transformacije. Sa LEFT multiply poslednja navedena transformacija se primenjuje
+	//    prva na objekat: centar bitmape u (0,0) -> mirror -> scale -> rotate -> translate u (x, y)
+	XFORM oldForm;
+	pDC->GetWorldTransform(&oldForm);
 
-	XFORM xfOld;
-	pDC->GetWorldTransform(&xfOld);
+	Translate(pDC, x, y, false);
+	Rotate(pDC, angle * PI / 180.0f, false);
+	Scale(pDC, sx, sy, false);
+	Mirror(pDC, mx, my, false);
+	Translate(pDC, -w / 2.0f, -h / 2.0f, false);
 
-	Translate(pDC, -w / 2.0f, -h / 2.0f, true);
-	Scale(pDC, sx, sy, true);
-	Mirror(pDC, mx, my, true);
-	Rotate(pDC, angle, true);
-	Translate(pDC, x, y, true);
-
-	// transparentan prikaz: maska AND, pa slika OR
-	pDC->SetTextColor(RGB(0, 0, 0));
-	pDC->SetBkColor(RGB(255, 255, 255));
-
+	// 5. Prvo maska (AND) "iseca rupu", pa slika (OR) popunjava rupu
 	pDC->BitBlt(0, 0, w, h, &maskDC, 0, 0, SRCAND);
 	pDC->BitBlt(0, 0, w, h, &srcDC, 0, 0, SRCPAINT);
 
-	pDC->SetWorldTransform(&xfOld);
+	pDC->SetWorldTransform(&oldForm);   // vracamo staru transformaciju
 
 	srcDC.SelectObject(pOldSrc);
 	maskDC.SelectObject(pOldMask);
 }
-
 
 // CIND19546View printing
 

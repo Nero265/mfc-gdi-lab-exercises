@@ -5,7 +5,6 @@
 #pragma once
 #include "DImage.h"
 
-
 class CIND19546View : public CView
 {
 protected: // create from serialization only
@@ -37,7 +36,7 @@ public:
 
 protected:
 	static const int PIECE_COUNT = 9;
-	static const int BLUE_PIECE = 5; //indeks
+	static const int BLUE_PIECE = 4; //indeks
 
 	DImage m_img[PIECE_COUNT];
 	float m_blueX;
@@ -51,10 +50,15 @@ protected:
 	void DrawGrid(CDC* pDC);
 
 	void LoadImages();
-	void FilterPiece(DImage* img, bool blue);
+	void FilterBitmap(CBitmap& bmp, COLORREF bgColor, bool isBlue);
 
-	void DrawPuzzlePiece(CDC* pDC, DImage* img, float x, float y,
-		float angle, float sx, float sy, bool mx, bool my);
+	// Iscrtavanje jednog dela slagalice (transparentno, sa transformacijama); angle je u STEPENIMA
+	void DrawPuzzlePiece(CDC* pDC, DImage* img, float x, float y, float angle, float sx, float sy, bool mx, bool my);
+
+	// Filtriranje piksela slike
+	void FilterGray(DImage* img);   // siva nijansa: gr = 64 + (R+G+B)/3
+	void FilterBlue(DImage* img);   // samo plava komponenta = ista nijansa (drugacije obojen deo)
+
 // Generated message map functions
 protected:
 	DECLARE_MESSAGE_MAP()
