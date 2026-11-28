@@ -435,3 +435,6 @@ ipch/
 *.db
 *.opendb
 *.aps
+
+*.zip
+*.rar
