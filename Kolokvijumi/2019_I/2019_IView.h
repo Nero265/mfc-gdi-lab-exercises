@@ -3,7 +3,7 @@
 //
 
 #pragma once
-
+#include "DImage.h"
 
 class CMy2019IView : public CView
 {
@@ -17,6 +17,19 @@ public:
 
 // Operations
 public:
+	void Translate(CDC* pDC, float dX, float dY, bool rightMultiply);
+	void Rotate(CDC* pDC, float angle, bool rightMultiply);
+	void Scale(CDC* pDC, float sX, float sY, bool rightMultiply);
+	void DrawImgTransparent(CDC* pDC, DImage* pImage);
+
+	void DrawArm1(CDC* pDC);
+	void DrawArm2(CDC* pDC);
+	void DrawLeg1(CDC* pDC);
+	void DrawLeg2(CDC* pDC);
+	void DrawTransformers(CDC* pDC);
+	void DrawBody1(CDC* pDC);
+
+	void DrawBackground(CDC* pDC, CRect rc);
 
 // Overrides
 public:
@@ -36,10 +49,15 @@ public:
 #endif
 
 protected:
+	float m_alphaA1, m_alphaA2, m_alphaL1, m_alphaL2, m_alphaB1= 0.0f;
+	DImage* m_pArm1, *m_pArm2, *m_pLeg1, *m_pLeg2, *m_pBody;
+	DImage* m_pBackground;
 
 // Generated message map functions
 protected:
 	DECLARE_MESSAGE_MAP()
+public:
+	afx_msg void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags);
 };
 
 #ifndef _DEBUG  // debug version in 2019_IView.cpp
