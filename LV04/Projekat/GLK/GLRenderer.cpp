@@ -48,30 +48,30 @@ void CGLRenderer::PrepareScene(CDC *pDC)
 	wglMakeCurrent(pDC->m_hDC, m_hrc);
 	//---------------------------------
 	glClearColor(0.5f, 0.75f, 1.0f, 1.0f);
-	glEnable(GL_DEPTH_TEST);
+	glEnable(GL_DEPTH_TEST); //ukljucuje z bafer - za svaki piksel se pamti dubina
 	//---------------------------------
 	wglMakeCurrent(NULL, NULL);
 }
 
 void CGLRenderer::DrawScene(CDC *pDC)
 {
-	wglMakeCurrent(pDC->m_hDC, m_hrc);
+	wglMakeCurrent(pDC->m_hDC, m_hrc); //vezuje opengl kontekst za nit i prozor. pa se uvek postavlja pre crtanja i skida posle
 	//---------------------------------
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	glMatrixMode(GL_MODELVIEW);
-	glLoadIdentity();
+	glLoadIdentity(); //modelview matrica i resetujemo je
 
 	double a = m_camAlpha * PI / 180, b = m_camBeta * PI / 180;
 	gluLookAt(m_camDist * cos(a) * sin(b), 1.5 + m_camDist * sin(a), m_camDist * cos(a) * cos(b),
-		0, 1.5, 0,
-		0, 1, 0);
+		0, 1.5, 0, //centar
+		0, 1, 0); //up sto znaci da je y osa gore""
 
 	DrawGrid(10, 10, 10, 10);
 	DrawAxis(5);
 	DrawFigure(m_angle);
 
 	glFlush();
-	SwapBuffers(pDC->m_hDC);
+	SwapBuffers(pDC->m_hDC); //zamenjuje zadnji sa prednjim - tako se gogtov frejm pojavi odjednom bez treperenja.
 	//---------------------------------
 	wglMakeCurrent(NULL, NULL);
 }
@@ -109,12 +109,12 @@ void CGLRenderer::DrawSphere(double r, int nSegAlpha, int nSegBeta)
 	{
 		double a1 = -PI / 2 + PI * i / nSegAlpha;
 		double a2 = -PI / 2 + PI * (i + 1) / nSegAlpha;
-		glBegin(GL_QUAD_STRIP);
+		glBegin(GL_QUAD_STRIP); //krecemo da crtamot rake cetvorougloa koje dele ivice
 		for (int j = 0; j <= nSegBeta; j++)
 		{
 			double b = 2 * PI * j / nSegBeta;
-			glVertex3d(r * cos(a1) * cos(b), r * sin(a1), r * cos(a1) * sin(b));
-			glVertex3d(r * cos(a2) * cos(b), r * sin(a2), r * cos(a2) * sin(b));
+			glVertex3d(r * cos(a1) * cos(b), r * sin(a1), r * cos(a1) * sin(b)); // gornje temne//zadaje jednot eme (tacku u 3D prostoru); d je tipa double - odatle ima 3f,2i itd
+			glVertex3d(r * cos(a2) * cos(b), r * sin(a2), r * cos(a2) * sin(b)); //donje teme za svaki ugao kruga 
 		}
 		glEnd();
 	}
@@ -133,7 +133,7 @@ void CGLRenderer::DrawCylinder(double h, double r1, double r2, int nSeg)
 	glEnd();
 
 	//donja osnova
-	glBegin(GL_TRIANGLE_FAN);
+	glBegin(GL_TRIANGLE_FAN); //prvo teme je zajednicko, ostali ka okruizuju kao lepeza
 	glVertex3d(0, 0, 0);
 	for (int i = 0; i <= nSeg; i++)
 	{
@@ -178,7 +178,7 @@ void CGLRenderer::DrawCone(double h, double r, int nSeg)
 
 void CGLRenderer::DrawAxis(double width)
 {
-	glBegin(GL_LINES);
+	glBegin(GL_LINES); // svaki par temena je jedna duz 
 	glColor3f(1, 0, 0); glVertex3d(0, 0, 0); glVertex3d(width, 0, 0);
 	glColor3f(0, 1, 0); glVertex3d(0, 0, 0); glVertex3d(0, width, 0);
 	glColor3f(0, 0, 1); glVertex3d(0, 0, 0); glVertex3d(0, 0, width);
@@ -228,21 +228,21 @@ void CGLRenderer::DrawBond(double len, int type, bool yellow)
 
 void CGLRenderer::DrawFigure(double angle)
 {
-	glPushMatrix();
-	glTranslated(0, 1.75, 0);
+	glPushMatrix(); //pamti sistem
+	glTranslated(0, 1.75, 0); //pomera pocetak sistema duz lokalne y ose za 1.75
 	DrawBall(0.5, C_PURPLE); //k1
 
 	//odavde ide deo k1 - k7 - k8
 	glPushMatrix();
-	glRotated(180, 0, 1, 0); glRotated(105, 0, 0, 1);
-	DrawBond(1.75, SINGLE, false);
-	glTranslated(0, 1.75, false);
-	DrawBall(0.2, C_GREEN); // k7
+	glRotated(180, 0, 1, 0); glRotated(105, 0, 0, 1); //okrece sistem oko lokalne y ose (menja ravan u kojoj ce se naginjati); naginje y osu
+	DrawBond(1.75, SINGLE, false); //crtamo vezu od y0 do len=1.75
+	glTranslated(0, 1.75, false); //idemo na kraj vez3
+	DrawBall(0.2, C_GREEN); // k7 --- tj crtamo kuglicu u 000 novog sistema.
 	glRotated(90, 0, 1, 0); glRotated(30, 0, 0, 1);
 	DrawBond(1.25, SINGLE, false);
 	glTranslated(0, 1.25, 0);
 	DrawBall(0.35, C_PINK); //k8
-	glPopMatrix();
+	glPopMatrix(); //vraca sistem
 
 
 	//sad k1 - k2 --- zuta veza i sve iza nje
