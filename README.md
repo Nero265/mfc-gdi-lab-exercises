@@ -32,6 +32,24 @@ Vežba obuhvata rad sa **bitmapama**, **piksel manipulacijom**, **transparentno�
 
 > Napomena: Slike delova slagalice (`p1.bmp` – `p9.bmp`) moraju se nalaziti u radnom direktorijumu aplikacije (npr. folder projekta ili `Debug` / `x64\Debug`).
 
+## 📌 Kratak opis urađenog rada (LV04)
+Vežba prelazi sa GDI-ja na **3D grafiku u OpenGL-u** (MFC `CView` + klasa `CGLRenderer`). Cilj je iscrtavanje molekula od 8 kuglica (K1–K8) sa vezama, uz okretanje dela molekula i kamere:
+- **Primitive bez gotovih funkcija:** Sfera (`DrawSphere`), cilindar (`DrawCylinder`) i kupa (`DrawCone`) crtaju se ručno iz temena, pomoću parametarskih jednačina sa uglovima (`GL_QUAD_STRIP`, `GL_TRIANGLE_FAN`). Nisu korišćene `gluSphere`, `gluCylinder`, `glutSolidSphere` i `glutSolidCone`.
+- **Pomoćni objekti:** `DrawAxis` (x crvena, y zelena, z plava) i `DrawGrid` (mreža u ravni y = 0), kao i `DrawBall` i `DrawBond` (obična veza – cilindar, kupasta veza – kupa; žuta ili siva boja).
+- **Hijerarhijsko crtanje molekula:** U `DrawFigure` svaka kuglica ima svoj lokalni koordinatni sistem čija +y osa gleda duž veze ka prethodnoj kuglici. Veza se zadaje okretom (rotacija oko lokalne y ose), otklonom (rotacija oko lokalne z ose) i dužinom, a stanje matrice se čuva i vraća pomoću `glPushMatrix` / `glPopMatrix`.
+- **Okretanje dela molekula:** Kuglice iza žute veze K1–K2 (K2, K3, K4, K5, K6) rotiraju se oko ose te veze; ugao se prosleđuje kao parametar `angle` funkciji `DrawFigure`.
+- **Kamera:** Pozicija kamere se računa iz sfernih koordinata (elevacija, azimut, udaljenost) i postavlja pomoću `gluLookAt`, a perspektivna projekcija pomoću `gluPerspective` u `Reshape`. Uključen je Z-bafer (`GL_DEPTH_TEST`), bez osvetljenja – svaki deo se crta samo svojom bojom (`glColor`).
+- **Interakcija:**
+ 
+| Taster | Akcija |
+|--------|--------|
+| `O` / `P` | okretanje žutog dela molekula za +10° / −10° |
+| `←` / `→` | okretanje kamere oko modela (azimut) |
+| `↑` / `↓` | podizanje / spuštanje kamere (elevacija) |
+| `+` / `-` | zum (približavanje / udaljavanje) |
+ 
+> Napomena: Projekat je Win32 (x86) i pravljen je za VS 2019 (toolset v142), pa pri otvaranju u novijem Visual Studiju treba prihvatiti **Retarget Projects** (ili instalirati v142 build tools). OpenGL biblioteke se linkuju pomoću `#pragma comment(lib, "opengl32.lib")` i `#pragma comment(lib, "glu32.lib")`.
+
 ## 🚀 Pokretanje projekta
 1. Klonirajte repozitorijum ili preuzmite ZIP fajl.
 2. Otvorite `.sln` fajl rešenja (Solution) u **Visual Studio 2026**.
