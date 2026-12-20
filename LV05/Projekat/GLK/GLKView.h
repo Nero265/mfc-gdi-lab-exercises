@@ -16,6 +16,9 @@ protected: // create from serialization only
 public:
 	CGLKDoc* GetDocument() const;
 
+	bool m_bDrag;
+	CPoint m_lastPt;
+
 protected:
 	CGLRenderer m_glRenderer;
 
@@ -51,6 +54,10 @@ public:
 	afx_msg BOOL OnEraseBkgnd(CDC* pDC);
 	virtual void OnInitialUpdate();
 	afx_msg void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags);
+	afx_msg void OnLButtonDown(UINT nFlags, CPoint point);
+	afx_msg void OnLButtonUp(UINT nFlags, CPoint point);
+	afx_msg void OnMouseMove(UINT nFlags, CPoint point);
+	afx_msg BOOL OnMouseWheel(UINT nFlags, short zDelta, CPoint pt);
 };
 
 #ifndef _DEBUG  // debug version in GLKView.cpp

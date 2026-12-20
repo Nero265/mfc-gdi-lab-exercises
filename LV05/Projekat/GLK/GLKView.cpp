@@ -31,6 +31,10 @@ BEGIN_MESSAGE_MAP(CGLKView, CView)
 	ON_WM_DESTROY()
 	ON_WM_ERASEBKGND()
 	ON_WM_KEYDOWN()
+	ON_WM_LBUTTONDOWN()
+	ON_WM_LBUTTONUP()
+	ON_WM_MOUSEMOVE()
+	ON_WM_MOUSEWHEEL()
 END_MESSAGE_MAP()
 
 // CGLKView construction/destruction
@@ -38,7 +42,7 @@ END_MESSAGE_MAP()
 CGLKView::CGLKView()
 {
 	// TODO: add construction code here
-
+	m_bDrag = false;
 }
 
 CGLKView::~CGLKView()
@@ -169,4 +173,50 @@ void CGLKView::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 	}
 	Invalidate();
 	CView::OnKeyDown(nChar, nRepCnt, nFlags);
+}
+
+void CGLKView::OnLButtonDown(UINT nFlags, CPoint point)
+{
+	// TODO: Add your message handler code here and/or call default
+	m_bDrag = true;
+	m_lastPt = point;
+	SetCapture();
+	CView::OnLButtonDown(nFlags, point);
+}
+
+void CGLKView::OnLButtonUp(UINT nFlags, CPoint point)
+{
+	// TODO: Add your message handler code here and/or call default
+	m_bDrag = false;
+	ReleaseCapture();
+	CView::OnLButtonUp(nFlags, point);
+}
+
+void CGLKView::OnMouseMove(UINT nFlags, CPoint point)
+{
+	// TODO: Add your message handler code here and/or call default
+	if (m_bDrag)
+	{
+		m_glRenderer.m_yaw -= (point.x - m_lastPt.x) * 0.4f;
+		m_glRenderer.m_pitch += (point.y - m_lastPt.y) * 0.4f;
+
+		if (m_glRenderer.m_pitch > 70.0f)  m_glRenderer.m_pitch = 70.0f;
+		if (m_glRenderer.m_pitch < -5.0f)  m_glRenderer.m_pitch = -5.0f;
+		if (m_glRenderer.m_yaw > 60.0f)  m_glRenderer.m_yaw = 60.0f;
+		if (m_glRenderer.m_yaw < -60.0f) m_glRenderer.m_yaw = -60.0f;
+
+		m_lastPt = point;
+		Invalidate();
+	}
+	CView::OnMouseMove(nFlags, point);
+}
+
+BOOL CGLKView::OnMouseWheel(UINT nFlags, short zDelta, CPoint pt)
+{
+	// TODO: Add your message handler code here and/or call default
+	m_glRenderer.m_dist -= zDelta / 120.0f;
+	if (m_glRenderer.m_dist < 6.0f)  m_glRenderer.m_dist = 6.0f;
+	if (m_glRenderer.m_dist > 25.0f) m_glRenderer.m_dist = 25.0f;
+	Invalidate();
+	return TRUE;
 }

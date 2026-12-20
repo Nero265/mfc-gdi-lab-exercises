@@ -13,6 +13,8 @@ CGLRenderer::CGLRenderer(void)
 	m_hrc = NULL;
 	m_bNormals = false;
 	for (int i = 0; i < 3; i++) m_bLight[i] = true;
+
+	m_yaw = 0.0f; m_pitch = 6.0f; m_dist = 18.0f;
 }
 
 CGLRenderer::~CGLRenderer(void)
@@ -68,13 +70,36 @@ void CGLRenderer::DrawScene(CDC *pDC)
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	glMatrixMode(GL_MODELVIEW);
 	glLoadIdentity();
-	gluLookAt(0, 10, 18, 0, 8, 0, 0, 1, 0);   // kamera PRE svetala
+	double ry = m_yaw * PI / 180.0, rp = m_pitch * PI / 180.0;
+	gluLookAt(m_dist * cos(rp) * sin(ry),
+		9.0 + m_dist * sin(rp),
+		m_dist * cos(rp) * cos(ry),
+		0, 9, 0,
+		0, 1, 0);
 
 	SetupLights();
 
 	DrawRoom();
 	DrawPedestal();
 	DrawVase(m_bNormals);
+
+	// kuglice na pozicijama pozicionih svetala
+	float lp[3][3] = { { 5,9,0 },{ -5,9,0 },{ 0,19,0 } };   // iste pozicije kao u SetupLights
+	float lc[3][3] = { { 1,0,1 },{ 1,0,0 },{ 0,0,1 } };     // boje svetala
+
+	glDisable(GL_LIGHTING);
+	GLUquadric* q = gluNewQuadric();
+	for (int i = 0; i < 3; i++)
+	{
+		if (!m_bLight[i]) continue;   // ugašeno svetlo nema kuglicu
+		glColor3f(lc[i][0], lc[i][1], lc[i][2]);
+		glPushMatrix();
+		glTranslatef(lp[i][0], lp[i][1], lp[i][2]);
+		gluSphere(q, 0.3, 16, 16);
+		glPopMatrix();
+	}
+	gluDeleteQuadric(q);
+	glEnable(GL_LIGHTING);
 
 	glFlush();
 	SwapBuffers(pDC->m_hDC);
@@ -123,9 +148,9 @@ void CGLRenderer::SetupLights()
 
 	// 3 poziciona svetla: w = 1
 	float pos[3][4] = {
-		{ -3.0f, 6.0f, 2.0f, 1.0f }, // ljubacasto -> levi zid
-		{ 3.0f, 6.0f, 6.0f, 1.0f }, // crveno -> desni zid
-		{ 0.0f, 15.0f, 0.0f, 1.0f } // plavo -> pod
+	{ 5.0f,  9.0f, 0.0f, 1.0f },   // 1: ljubičasto, desno od vaze -> levi zid
+	{ -5.0f,  9.0f, 0.0f, 1.0f },   // 2: crveno, levo od vaze -> desni zid
+	{ 0.0f, 19.0f, 0.0f, 1.0f }    // 3: plavo
 	};
 	float dir[3][3] = { { -1,0,0 },{ 1,0,0 },{ 0,-1,0 } };
 	float col[3][4] = {
@@ -209,13 +234,39 @@ void CGLRenderer::DrawRoom()
 void CGLRenderer::DrawBox(float w, float h, float d)
 {
 	float x = w / 2, y = h / 2, z = d / 2;
+
 	glBegin(GL_QUADS);
-	glNormal3f(0, 0, 1);  glVertex3f(-x, -y, z); glVertex3f(x, -y, z); glVertex3f(x, y, z); glVertex3f(-x, y, z);
-	glNormal3f(0, 0, -1);  glVertex3f(x, -y, -z); glVertex3f(-x, -y, -z); glVertex3f(-x, y, -z); glVertex3f(x, y, -z);
-	glNormal3f(1, 0, 0);  glVertex3f(x, -y, z); glVertex3f(x, -y, -z); glVertex3f(x, y, -z); glVertex3f(x, y, z);
-	glNormal3f(-1, 0, 0);  glVertex3f(-x, -y, -z); glVertex3f(-x, -y, z); glVertex3f(-x, y, z); glVertex3f(-x, y, -z);
-	glNormal3f(0, 1, 0);  glVertex3f(-x, y, z); glVertex3f(x, y, z); glVertex3f(x, y, -z); glVertex3f(-x, y, -z);
-	glNormal3f(0, -1, 0);  glVertex3f(-x, -y, -z); glVertex3f(x, -y, -z); glVertex3f(x, -y, z); glVertex3f(-x, -y, z);
+
+	// prednja
+	glNormal3f(0, 0, 1);
+	glVertex3f(-x, -y, z); glVertex3f(x, -y, z); glVertex3f(x, y, z); glVertex3f(-x, y, z);
+	// zadnja
+	glNormal3f(0, 0, -1);
+	glVertex3f(x, -y, -z); glVertex3f(-x, -y, -z); glVertex3f(-x, y, -z); glVertex3f(x, y, -z);
+	// desna
+	glNormal3f(1, 0, 0);
+	glVertex3f(x, -y, z); glVertex3f(x, -y, -z); glVertex3f(x, y, -z); glVertex3f(x, y, z);
+	// leva
+	glNormal3f(-1, 0, 0);
+	glVertex3f(-x, -y, -z); glVertex3f(-x, -y, z); glVertex3f(-x, y, z); glVertex3f(-x, y, -z);
+	// donja
+	glNormal3f(0, -1, 0);
+	glVertex3f(-x, -y, -z); glVertex3f(x, -y, -z); glVertex3f(x, -y, z); glVertex3f(-x, -y, z);
+
+	// gornja strana kao grid (da spot svetlo napravi krug)
+	const int N = 20;
+	float sx = w / N, sz = d / N;
+	glNormal3f(0, 1, 0);
+	for (int i = 0; i < N; i++)
+		for (int j = 0; j < N; j++)
+		{
+			float x0 = -x + i * sx, z0 = -z + j * sz;
+			glVertex3f(x0,      y, z0 + sz);
+			glVertex3f(x0 + sx, y, z0 + sz);
+			glVertex3f(x0 + sx, y, z0);
+			glVertex3f(x0,      y, z0);
+		}
+
 	glEnd();
 }
 
@@ -232,11 +283,11 @@ void CGLRenderer::DrawPedestal()
 	gluSphere(q, 3.0, 32, 16);
 	glDisable(GL_CLIP_PLANE0);
 
-	// valjak od y=2.5 do y=5
+	// valjak od y=1.5 do y=5
 	glPushMatrix();
 	glTranslatef(0, 2.5f, 0);
 	glRotatef(-90, 1, 0, 0);
-	gluCylinder(q, 1.0, 1.0, 2.5, 32, 4);
+	gluCylinder(q, 1.0, 1.0, 3.5, 32, 4);
 	glPopMatrix();
 
 	// kutija od y=5 do y=6
@@ -248,7 +299,7 @@ void CGLRenderer::DrawPedestal()
 	gluDeleteQuadric(q);
 }
 
-// ---------- vaza ----------
+//vaza
 // normala bočne površi zarubljene kupe (Y gore): (h*cos a, r1-r2, h*sin a)
 static void VaseNormal(float r1, float r2, float h, double a,
 	float& nx, float& ny, float& nz)
@@ -262,10 +313,9 @@ static void VaseNormal(float r1, float r2, float h, double a,
 
 void CGLRenderer::DrawVase(bool bNormals)
 {
-	// 15 poluprečnika => 14 slojeva (podesi prema slici)
-	const float R[15] = { 1.5f, 0.9f, 0.9f, 0.9f, 1.2f, 0.7f, 1.0f, 1.6f,
-						  0.9f, 1.2f, 0.7f, 1.3f, 1.0f, 0.8f, 1.6f };
-	const float H = 0.5f;        // visina jednog sloja
+	// 15 poluprečnika => 14 slojeva
+	const float R[15] = { 1.95f, 1.5f, 1.0f, 1.0f, 1.0f, 1.5f, 1.05f, 1.6f, 2.2f, 1.7f, 1.3f, 1.7f, 1.25f, 1.7f, 2.3f };
+	const float H = 0.6f;        // visina jednog sloja
 	const float Y0 = 6.0f;       // vaza stoji na kutiji
 	const int SL = 32;
 

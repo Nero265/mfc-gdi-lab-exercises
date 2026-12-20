@@ -15,6 +15,8 @@ public:
 	bool m_bNormals; //prikaz normala veze
 	bool m_bLight[3]; // R,G,B pozicioni izvori
 
+	float m_yaw, m_pitch, m_dist;
+
 protected:
 	HGLRC	 m_hrc; //OpenGL Rendering Context 
 
