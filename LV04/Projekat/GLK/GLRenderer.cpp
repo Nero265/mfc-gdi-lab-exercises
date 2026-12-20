@@ -62,8 +62,8 @@ void CGLRenderer::DrawScene(CDC *pDC)
 	glLoadIdentity(); //modelview matrica i resetujemo je
 
 	double a = m_camAlpha * PI / 180, b = m_camBeta * PI / 180;
-	gluLookAt(m_camDist * cos(a) * sin(b), 1.5 + m_camDist * sin(a), m_camDist * cos(a) * cos(b),
-		0, 1.5, 0, //centar
+	gluLookAt(m_camDist * cos(a) * sin(b), 3.0 + m_camDist * sin(a), m_camDist * cos(a) * cos(b),
+		0, 3.0, 0, //centar
 		0, 1, 0); //up sto znaci da je y osa gore""
 
 	DrawGrid(10, 10, 10, 10);
@@ -109,7 +109,7 @@ void CGLRenderer::DrawSphere(double r, int nSegAlpha, int nSegBeta)
 	{
 		double a1 = -PI / 2 + PI * i / nSegAlpha;
 		double a2 = -PI / 2 + PI * (i + 1) / nSegAlpha;
-		glBegin(GL_QUAD_STRIP); //krecemo da crtamot rake cetvorougloa koje dele ivice
+		glBegin(GL_QUAD_STRIP); //krecemo da crtamo trake cetvorougloa koje dele ivice
 		for (int j = 0; j <= nSegBeta; j++)
 		{
 			double b = 2 * PI * j / nSegBeta;
@@ -208,11 +208,12 @@ void CGLRenderer::DrawBall(double r, int color)
 {
 	switch (color)
 	{
-	case C_PURPLE: glColor3f(0.6f, 0.3f, 0.85f); break;
-	case C_PINK: glColor3f(1.0f, 0.5f, 0.75f); break;
-	case C_RED: glColor3f(0.9f, 0.2f, 0.2f); break;
-	case C_BLUE: glColor3f(0.2f, 0.4f, 0.95f); break;
-	case C_GREEN: glColor3f(0.2f, 0.75f, 0.3f); break;
+	case C_PINK:glColor3f(1.0f, 0.5f, 0.75f); break;
+	case C_CYAN:glColor3f(0.1f, 0.8f, 0.8f); break;
+	case C_RED:glColor3f(0.9f, 0.2f, 0.2f); break;
+	case C_GREEN:glColor3f(0.2f, 0.75f, 0.3f); break;
+	case C_WHITE:glColor3f(0.95f, 0.95f, 0.95f); break;
+	case C_PURPLE:glColor3f(0.6f, 0.3f, 0.85f);  break;
 	}
 	DrawSphere(r, 20, 20);
 }
@@ -229,58 +230,59 @@ void CGLRenderer::DrawBond(double len, int type, bool yellow)
 void CGLRenderer::DrawFigure(double angle)
 {
 	glPushMatrix(); //pamti sistem
-	glTranslated(0, 1.75, 0); //pomera pocetak sistema duz lokalne y ose za 1.75
-	DrawBall(0.5, C_PURPLE); //k1
+	glTranslated(0, 4, 0); //pomera pocetak sistema duz lokalne y ose za 4
+	DrawBall(0.5, C_PINK); //k1
 
-	//odavde ide deo k1 - k7 - k8
+	//odavde ide deo k1 - k2 - k3
 	glPushMatrix();
-	glRotated(180, 0, 1, 0); glRotated(105, 0, 0, 1); //okrece sistem oko lokalne y ose (menja ravan u kojoj ce se naginjati); naginje y osu
-	DrawBond(1.75, SINGLE, false); //crtamo vezu od y0 do len=1.75
-	glTranslated(0, 1.75, false); //idemo na kraj vez3
-	DrawBall(0.2, C_GREEN); // k7 --- tj crtamo kuglicu u 000 novog sistema.
-	glRotated(90, 0, 1, 0); glRotated(30, 0, 0, 1);
-	DrawBond(1.25, SINGLE, false);
-	glTranslated(0, 1.25, 0);
-	DrawBall(0.35, C_PINK); //k8
+	glRotated(0, 0, 1, 0); glRotated(120, 0, 0, 1); //okrece sistem oko lokalne y ose (menja ravan u kojoj ce se naginjati); naginje y osu
+	DrawBond(1.25, CONE, false); //crtamo vezu od y0 do len=1.75
+	glTranslated(0, 1.25, 0); //idemo na kraj vez3
+	DrawBall(0.25, C_CYAN); // k2 --- tj crtamo kuglicu u 000 novog sistema.
+	glRotated(0, 0, 1, 0); glRotated(60, 0, 0, 1);
+	DrawBond(1.0, SINGLE, false);
+	glTranslated(0, 1.0, 0);
+	DrawBall(0.25, C_RED); //k3
 	glPopMatrix(); //vraca sistem
 
 
-	//sad k1 - k2 --- zuta veza i sve iza nje
+	// k1 - k4 --- zuta veza i sve iza nje
 	glPushMatrix();
-	glRotated(90, 0, 1, 0); glRotated(60, 0, 0, 1);
-	glRotated(angle, 0, 1, 0); // okretanje oko ose veze k1-k2
-	DrawBond(2.0, SINGLE, true);
-	glTranslated(0, 2.0, 0);
-	DrawBall(0.3, C_PINK); //K2
+	glRotated(270, 0, 1, 0); glRotated(120, 0, 0, 1);
+	glRotated(angle, 0, 1, 0); // okretanje oko ose veze k1-k4
+	DrawBond(1.75, SINGLE, true);
+	glTranslated(0, 1.75, 0);
+	DrawBall(0.2, C_RED); //K4
 
-	// k2 - k3 -k4
+	// k4 - k5
 	glPushMatrix();
-	glRotated(150, 0, 1, 0); glRotated(65, 0, 0, 1);
-	DrawBond(1.5, CONE, false);
-	glTranslated(0, 1.5, 0);
-	DrawBall(0.25, C_RED); //K3
-	DrawBond(1.25, SINGLE, false);                   // okret 0, otklon 0
-	glTranslated(0, 1.25, 0);
-	DrawBall(0.25, C_BLUE);                          // K4
-	glPopMatrix();
-
-	// K2 -> K5
-	glPushMatrix();
-	glRotated(30, 0, 1, 0); glRotated(95, 0, 0, 1);
+	glRotated(120, 0, 1, 0); glRotated(50, 0, 0, 1);
 	DrawBond(1.25, SINGLE, false);
 	glTranslated(0, 1.25, 0);
-	DrawBall(0.25, C_PURPLE);                        // K5
+	DrawBall(0.3, C_GREEN); //K5
 	glPopMatrix();
 
-	// K2 -> K6
+	// K4 -> K6
 	glPushMatrix();
-	glRotated(270, 0, 1, 0); glRotated(95, 0, 0, 1);
+	glRotated(240, 0, 1, 0); glRotated(50, 0, 0, 1);
 	DrawBond(1.25, SINGLE, false);
 	glTranslated(0, 1.25, 0);
-	DrawBall(0.3, C_RED);                            // K6
+	DrawBall(0.25, C_WHITE); //K6
 	glPopMatrix();
 
-	glPopMatrix(); // kraj K1->K2
+	// k4- k7 - k8
+	glPushMatrix();
+	glRotated(0, 0, 1, 0); glRotated(65, 0, 0, 1);
+	DrawBond(1.25, SINGLE, false);
+	glTranslated(0, 1.25, 0);
+	DrawBall(0.2, C_WHITE); //K7
+	glRotated(180, 0, 1, 0); glRotated(45, 0, 0, 1);
+	DrawBond(1.25, SINGLE, false);
+	glTranslated(0, 1.25, 0);
+	DrawBall(0.3, C_PURPLE); //k8
+	glPopMatrix();
+
+	glPopMatrix(); // kraj K1->K4
 	glPopMatrix(); // kraj K1
 }
 
@@ -288,8 +290,8 @@ void CGLRenderer::OnKeyDown(UINT nChar)
 {
 	switch (nChar)
 	{
-	case 'O': m_angle += 10; break;
-	case 'P': m_angle -= 10; break;
+	case 'A': m_angle += 5; break;
+	case 'S': m_angle -= 5; break;
 	case VK_LEFT:  m_camBeta -= 5; break;
 	case VK_RIGHT: m_camBeta += 5; break;
 	case VK_UP:    if (m_camAlpha < 85)  m_camAlpha += 5; break;

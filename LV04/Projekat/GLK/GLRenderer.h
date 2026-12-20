@@ -1,8 +1,7 @@
 #pragma once
 #define PI 3.14159265358979
 enum BondType { SINGLE, CONE};
-enum BallColor { C_PURPLE, C_PINK, C_RED, C_BLUE, C_GREEN};
-class CGLRenderer
+enum BallColor { C_PINK, C_CYAN, C_RED, C_GREEN, C_WHITE, C_PURPLE }; class CGLRenderer
 {
 public:
 	CGLRenderer(void);
