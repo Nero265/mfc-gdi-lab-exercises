@@ -12,7 +12,16 @@ public:
 	void DrawScene(CDC* pDC);				// iscrtava scenu
 	void DestroyScene(CDC* pDC);			// dealocira resurse alocirane u drugim funkcijama ove klase,
 
+	bool m_bNormals; //prikaz normala veze
+	bool m_bLight[3]; // R,G,B pozicioni izvori
+
 protected:
 	HGLRC	 m_hrc; //OpenGL Rendering Context 
 
+	void DrawWall(float size, int n);
+	void DrawBox(float w, float h, float d);
+	void DrawRoom();
+	void DrawPedestal();
+	void DrawVase(bool bNormals);
+	void SetupLights();
 };

@@ -5,9 +5,14 @@
 #include "GL\glaux.h"
 #include "GL\glut.h"
 //#pragma comment(lib, "GL\\glut32.lib")
+#include <math.h>
+const double PI = 3.14159265358979;
 
 CGLRenderer::CGLRenderer(void)
 {
+	m_hrc = NULL;
+	m_bNormals = false;
+	for (int i = 0; i < 3; i++) m_bLight[i] = true;
 }
 
 CGLRenderer::~CGLRenderer(void)
@@ -45,7 +50,13 @@ void CGLRenderer::PrepareScene(CDC *pDC)
 {
 	wglMakeCurrent(pDC->m_hDC, m_hrc);
 	//---------------------------------
-	
+	glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
+	glEnable(GL_DEPTH_TEST);
+	glEnable(GL_LIGHTING);
+	glEnable(GL_NORMALIZE);
+	glEnable(GL_COLOR_MATERIAL);
+	glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE);
+	glShadeModel(GL_SMOOTH);
 	//---------------------------------
 	wglMakeCurrent(NULL, NULL);
 }
@@ -54,7 +65,19 @@ void CGLRenderer::DrawScene(CDC *pDC)
 {
 	wglMakeCurrent(pDC->m_hDC, m_hrc);
 	//---------------------------------
-	
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+	glMatrixMode(GL_MODELVIEW);
+	glLoadIdentity();
+	gluLookAt(0, 10, 18, 0, 8, 0, 0, 1, 0);   // kamera PRE svetala
+
+	SetupLights();
+
+	DrawRoom();
+	DrawPedestal();
+	DrawVase(m_bNormals);
+
+	glFlush();
+	SwapBuffers(pDC->m_hDC);
 	//---------------------------------
 	wglMakeCurrent(NULL, NULL);
 }
@@ -63,7 +86,12 @@ void CGLRenderer::Reshape(CDC *pDC, int w, int h)
 {
 	wglMakeCurrent(pDC->m_hDC, m_hrc);
 	//---------------------------------
-	
+	if (h == 0) h = 1;
+	glViewport(0, 0, w, h);
+	glMatrixMode(GL_PROJECTION);
+	glLoadIdentity();
+	gluPerspective(50.0, (double)w / (double)h, 0.1, 100.0);
+	glMatrixMode(GL_MODELVIEW);
 	//---------------------------------
 	wglMakeCurrent(NULL, NULL);
 }
@@ -78,4 +106,212 @@ void CGLRenderer::DestroyScene(CDC *pDC)
 		wglDeleteContext(m_hrc);
 		m_hrc = NULL;
 	}
+}
+
+void CGLRenderer::SetupLights()
+{
+	// globalno ambijentalno
+	float amb[4] = { 0.3f, 0.3f, 0.3f, 1.0f };
+	glLightModelfv(GL_LIGHT_MODEL_AMBIENT, amb);
+
+	//direkciono ; w= 0,  dolazi sa leve i desne strane odozgo
+	float dpos[4] = { -0.5f, 1.0f, 0.5f, 0.0f };
+	float ddif[4] = { 0.6f, 0.6f, 0.6f, 1.0f };
+	glEnable(GL_LIGHT0);
+	glLightfv(GL_LIGHT0, GL_POSITION, dpos);
+	glLightfv(GL_LIGHT0, GL_DIFFUSE, ddif);
+
+	// 3 poziciona svetla: w = 1
+	float pos[3][4] = {
+		{ -3.0f, 6.0f, 2.0f, 1.0f }, // ljubacasto -> levi zid
+		{ 3.0f, 6.0f, 6.0f, 1.0f }, // crveno -> desni zid
+		{ 0.0f, 15.0f, 0.0f, 1.0f } // plavo -> pod
+	};
+	float dir[3][3] = { { -1,0,0 },{ 1,0,0 },{ 0,-1,0 } };
+	float col[3][4] = {
+		{ 1, 0, 1, 1 },
+		{ 1, 0, 0, 1 },
+		{ 0, 0, 1, 1 }
+	};
+
+	for (int i = 0; i < 3; i++)
+	{
+		GLenum id = GL_LIGHT1 + i;
+		if (!m_bLight[i]) { glDisable(id); continue; }
+		glEnable(id);
+		glLightfv(id, GL_POSITION, pos[i]);
+		glLightfv(id, GL_SPOT_DIRECTION, dir[i]);
+		glLightf(id, GL_SPOT_CUTOFF, 30.0f);
+		glLightfv(id, GL_DIFFUSE, col[i]);
+		glLightfv(id, GL_SPECULAR, col[i]);
+	}
+}
+
+
+void CGLRenderer::DrawWall(float size, int n)
+{
+	//zid u XY ravni, centar u 0,0,0 normala +Z, podeljen na nxn kvadrata
+	float s = size / n;
+	glNormal3f(0, 0, 1);
+	glBegin(GL_QUADS);
+	for (int i = 0; i < n; i++)
+		for (int j = 0; j < n; j++)
+		{
+			float x = -size / 2 + i * s;
+			float y = -size / 2 + j * s;
+			glVertex3f(x, y, 0);
+			glVertex3f(x + s, y, 0);
+			glVertex3f(x + s, y + s, 0);
+			glVertex3f(x, y + s, 0);
+		}
+	glEnd();
+}
+
+
+void CGLRenderer::DrawRoom()
+{
+	//soba je x,z u [-10,10], y u [0,20]; prednji zid koji je ka kameri se ne crta
+	const float S = 20.0f;
+	const int N = 50;
+	glColor3f(0.8f, 0.8f, 0.8f);
+
+	glPushMatrix();   // zadnji zid
+	glTranslatef(0, 10, -10);
+	DrawWall(S, N);
+	glPopMatrix();
+
+	glPushMatrix();   // levi zid (normala +X)
+	glTranslatef(-10, 10, 0);
+	glRotatef(90, 0, 1, 0);
+	DrawWall(S, N);
+	glPopMatrix();
+
+	glPushMatrix();   // desni zid (normala -X)
+	glTranslatef(10, 10, 0);
+	glRotatef(-90, 0, 1, 0);
+	DrawWall(S, N);
+	glPopMatrix();
+
+	glPushMatrix();   // pod (normala +Y)
+	glRotatef(-90, 1, 0, 0);
+	glTranslatef(0, 0, 0);
+	DrawWall(S, N);
+	glPopMatrix();
+
+	glPushMatrix();   // plafon (normala -Y)
+	glTranslatef(0, 20, 0);
+	glRotatef(90, 1, 0, 0);
+	DrawWall(S, N);
+	glPopMatrix();
+}
+
+//postolje 
+void CGLRenderer::DrawBox(float w, float h, float d)
+{
+	float x = w / 2, y = h / 2, z = d / 2;
+	glBegin(GL_QUADS);
+	glNormal3f(0, 0, 1);  glVertex3f(-x, -y, z); glVertex3f(x, -y, z); glVertex3f(x, y, z); glVertex3f(-x, y, z);
+	glNormal3f(0, 0, -1);  glVertex3f(x, -y, -z); glVertex3f(-x, -y, -z); glVertex3f(-x, y, -z); glVertex3f(x, y, -z);
+	glNormal3f(1, 0, 0);  glVertex3f(x, -y, z); glVertex3f(x, -y, -z); glVertex3f(x, y, -z); glVertex3f(x, y, z);
+	glNormal3f(-1, 0, 0);  glVertex3f(-x, -y, -z); glVertex3f(-x, -y, z); glVertex3f(-x, y, z); glVertex3f(-x, y, -z);
+	glNormal3f(0, 1, 0);  glVertex3f(-x, y, z); glVertex3f(x, y, z); glVertex3f(x, y, -z); glVertex3f(-x, y, -z);
+	glNormal3f(0, -1, 0);  glVertex3f(-x, -y, -z); glVertex3f(x, -y, -z); glVertex3f(x, -y, z); glVertex3f(-x, -y, z);
+	glEnd();
+}
+
+void CGLRenderer::DrawPedestal()
+{
+	glColor3f(0.6f, 0.6f, 0.6f);
+	GLUquadric* q = gluNewQuadric();
+	gluQuadricNormals(q, GLU_SMOOTH);
+
+	// polusfera (gornja polovina sfere, poluprečnik 3)
+	GLdouble eq[4] = { 0, 1, 0, 0 };
+	glClipPlane(GL_CLIP_PLANE0, eq);
+	glEnable(GL_CLIP_PLANE0);
+	gluSphere(q, 3.0, 32, 16);
+	glDisable(GL_CLIP_PLANE0);
+
+	// valjak od y=2.5 do y=5
+	glPushMatrix();
+	glTranslatef(0, 2.5f, 0);
+	glRotatef(-90, 1, 0, 0);
+	gluCylinder(q, 1.0, 1.0, 2.5, 32, 4);
+	glPopMatrix();
+
+	// kutija od y=5 do y=6
+	glPushMatrix();
+	glTranslatef(0, 5.5f, 0);
+	DrawBox(8, 1, 8);
+	glPopMatrix();
+
+	gluDeleteQuadric(q);
+}
+
+// ---------- vaza ----------
+// normala bočne površi zarubljene kupe (Y gore): (h*cos a, r1-r2, h*sin a)
+static void VaseNormal(float r1, float r2, float h, double a,
+	float& nx, float& ny, float& nz)
+{
+	nx = h * (float)cos(a);
+	ny = r1 - r2;
+	nz = h * (float)sin(a);
+	float l = sqrtf(nx * nx + ny * ny + nz * nz);
+	nx /= l; ny /= l; nz /= l;
+}
+
+void CGLRenderer::DrawVase(bool bNormals)
+{
+	// 15 poluprečnika => 14 slojeva (podesi prema slici)
+	const float R[15] = { 1.5f, 0.9f, 0.9f, 0.9f, 1.2f, 0.7f, 1.0f, 1.6f,
+						  0.9f, 1.2f, 0.7f, 1.3f, 1.0f, 0.8f, 1.6f };
+	const float H = 0.5f;        // visina jednog sloja
+	const float Y0 = 6.0f;       // vaza stoji na kutiji
+	const int SL = 32;
+
+	for (int i = 0; i < 14; i++)
+	{
+		if (i % 2 == 0) glColor3f(0.0f, 1.0f, 1.0f);   // boja 2
+		else            glColor3f(1.0f, 0.0f, 1.0f);   // boja 1
+
+		float y1 = Y0 + i * H, y2 = y1 + H;
+		glBegin(GL_QUAD_STRIP);
+		for (int j = 0; j <= SL; j++)
+		{
+			double a = 2 * PI * j / SL;
+			float nx, ny, nz;
+			VaseNormal(R[i], R[i + 1], H, a, nx, ny, nz);
+			glNormal3f(nx, ny, nz);
+			glVertex3f(R[i] * (float)cos(a), y1, R[i] * (float)sin(a));
+			glVertex3f(R[i + 1] * (float)cos(a), y2, R[i + 1] * (float)sin(a));
+		}
+		glEnd();
+	}
+
+	if (!bNormals) return;
+
+	glDisable(GL_LIGHTING);
+	glColor3f(0.0f, 1.0f, 0.0f);
+	glBegin(GL_LINES);
+	for (int i = 0; i < 14; i++)
+	{
+		float y1 = Y0 + i * H, y2 = y1 + H;
+		for (int j = 0; j < SL; j++)
+		{
+			double a = 2 * PI * j / SL;
+			float nx, ny, nz;
+			VaseNormal(R[i], R[i + 1], H, a, nx, ny, nz);
+			float L = 0.5f;   // dužina linije normale
+
+			float px = R[i] * (float)cos(a), pz = R[i] * (float)sin(a);
+			glVertex3f(px, y1, pz);
+			glVertex3f(px + nx * L, y1 + ny * L, pz + nz * L);
+
+			px = R[i + 1] * (float)cos(a); pz = R[i + 1] * (float)sin(a);
+			glVertex3f(px, y2, pz);
+			glVertex3f(px + nx * L, y2 + ny * L, pz + nz * L);
+		}
+	}
+	glEnd();
+	glEnable(GL_LIGHTING);
 }

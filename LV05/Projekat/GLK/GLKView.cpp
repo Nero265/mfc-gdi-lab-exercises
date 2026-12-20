@@ -30,6 +30,7 @@ BEGIN_MESSAGE_MAP(CGLKView, CView)
 	ON_WM_SIZE()
 	ON_WM_DESTROY()
 	ON_WM_ERASEBKGND()
+	ON_WM_KEYDOWN()
 END_MESSAGE_MAP()
 
 // CGLKView construction/destruction
@@ -154,4 +155,18 @@ void CGLKView::OnInitialUpdate()
 	CDC* pDC = GetDC();
 	m_glRenderer.PrepareScene(pDC);
 	ReleaseDC(pDC);
+}
+
+void CGLKView::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
+{
+	// TODO: Add your message handler code here and/or call default
+	switch (nChar)
+	{
+	case 'R': m_glRenderer.m_bLight[0] = !m_glRenderer.m_bLight[0]; break;
+	case 'G': m_glRenderer.m_bLight[1] = !m_glRenderer.m_bLight[1]; break;
+	case 'B': m_glRenderer.m_bLight[2] = !m_glRenderer.m_bLight[2]; break;
+	case 'N': m_glRenderer.m_bNormals = !m_glRenderer.m_bNormals;  break;
+	}
+	Invalidate();
+	CView::OnKeyDown(nChar, nRepCnt, nFlags);
 }
