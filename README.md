@@ -50,6 +50,27 @@ Vežba prelazi sa GDI-ja na **3D grafiku u OpenGL-u** (MFC `CView` + klasa `CGLR
  
 > Napomena: Projekat je Win32 (x86) i pravljen je za VS 2019 (toolset v142), pa pri otvaranju u novijem Visual Studiju treba prihvatiti **Retarget Projects** (ili instalirati v142 build tools). OpenGL biblioteke se linkuju pomoću `#pragma comment(lib, "opengl32.lib")` i `#pragma comment(lib, "glu32.lib")`.
 
+## 📌 Kratak opis urađenog rada (LV05)
+Vežba nastavlja rad u **OpenGL-u** (MFC `CView` + klasa `CGLRenderer`) i bavi se **normalama, materijalima i osvetljenjem**. Cilj je scena sa prostorijom, postoljem i vazom osvetljenom ambijentalnim, direkcionim i trima pozicionim (spot) svetlima:
+- **Prostorija:** Kocka 20x20x20 bez prednjeg zida (strana ka kameri). Svaki zid, pod i plafon modelovani su kao pravilna mreža (50x50) malih kvadrata sa normalama okrenutim ka unutrašnjosti. Pošto se osvetljenje računa po temenu, gušća mreža daje pravilniji kružni oblik osvetljene oblasti spot svetla.
+- **Postolje:** Sastavljeno od polusfere (`gluSphere` sa clip ravni), valjka (`gluCylinder`) i kutije koja se crta ručno (`DrawBox`). Gornja strana kutije je takođe podeljena na mrežu, da bi se na njoj video krug plavog svetla.
+- **Vaza:** 14 slojeva, svaki je zarubljena kupa (`GL_QUAD_STRIP`). Slojevi naizmenično koriste dve boje (RGB 1,0,1 i 0,1,1). Normale se računaju po temenu kao `(h·cos α, r1 − r2, h·sin α)`, pa je prelaz po obimu glatak.
+- **Osvetljenje:** Globalno ambijentalno svetlo (`GL_LIGHT_MODEL_AMBIENT`), direkciono svetlo (`GL_LIGHT0`, `w = 0`) i tri pozicione spot svetla (`GL_LIGHT1`–`GL_LIGHT3`, `w = 1`, `GL_SPOT_DIRECTION`, `GL_SPOT_CUTOFF`) u bojama ljubičasta (1,0,1), crvena (1,0,0) i plava (0,0,1). Pozicije svetala se postavljaju posle `gluLookAt`, pa su fiksirana u prostoriji dok se kamera okreće. Za boje materijala koristi se `GL_COLOR_MATERIAL`, a `GL_NORMALIZE` održava normale jediničnim.
+- **Normale vaze:** Crtaju se kao zelene linije (`GL_LINES`) od temena u pravcu normale, uz privremeno isključeno osvetljenje.
+- **Pozicije svetala:** Na mestu svakog uključenog pozicionog svetla crta se mala kuglica u boji tog svetla.
+- **Interakcija:**
+
+| Taster / miš | Akcija |
+|--------|--------|
+| `R` | uključivanje/isključivanje ljubičastog pozicionog svetla |
+| `G` | uključivanje/isključivanje crvenog pozicionog svetla |
+| `B` | uključivanje/isključivanje plavog pozicionog svetla |
+| `N` | prikaz/sakrivanje normala vaze |
+| Levi taster miša + pomeranje | okretanje kamere oko vaze |
+| Točkić miša | zum (približavanje / udaljavanje) |
+
+
+
 ## 🚀 Pokretanje projekta
 1. Klonirajte repozitorijum ili preuzmite ZIP fajl.
 2. Otvorite `.sln` fajl rešenja (Solution) u **Visual Studio 2026**.
