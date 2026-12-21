@@ -135,25 +135,25 @@ void CGLRenderer::DestroyScene(CDC *pDC)
 
 void CGLRenderer::SetupLights()
 {
-	// globalno ambijentalno
+	// globalno ambijentalno 0.3=svaka povrsina dovija ar 30% svoje boje (i u senci)
 	float amb[4] = { 0.3f, 0.3f, 0.3f, 1.0f };
 	glLightModelfv(GL_LIGHT_MODEL_AMBIENT, amb);
 
 	//direkciono ; w= 0,  dolazi sa leve i desne strane odozgo
-	float dpos[4] = { -0.5f, 1.0f, 0.5f, 0.0f };
+	float dpos[4] = { -0.5f, 1.0f, 0.5f, 0.0f }; //pravac ka svetlu;  svetlo je levo,gore,ispred scene; npr desni zid posto je normala -x dobija svetlo
 	float ddif[4] = { 0.6f, 0.6f, 0.6f, 1.0f };
 	glEnable(GL_LIGHT0);
 	glLightfv(GL_LIGHT0, GL_POSITION, dpos);
 	glLightfv(GL_LIGHT0, GL_DIFFUSE, ddif);
 
-	// 3 poziciona svetla: w = 1
+	// 3 poziciona svetla: w = 1, znaci da je tacka
 	float pos[3][4] = {
 	{ 5.0f,  9.0f, 0.0f, 1.0f },   // 1: ljubičasto, desno od vaze -> levi zid
 	{ -5.0f,  9.0f, 0.0f, 1.0f },   // 2: crveno, levo od vaze -> desni zid
-	{ 0.0f, 19.0f, 0.0f, 1.0f }    // 3: plavo
+	{ 0.0f, 19.0f, 0.0f, 1.0f }    // 3: plavo -> iznad visoko
 	};
-	float dir[3][3] = { { -1,0,0 },{ 1,0,0 },{ 0,-1,0 } };
-	float col[3][4] = {
+	float dir[3][3] = { { -1,0,0 },{ 1,0,0 },{ 0,-1,0 } }; //pravac u kome svetlo gleda { -x, x, -y }
+	float col[3][4] = {  //boje(rgb) + alfa(1)
 		{ 1, 0, 1, 1 },
 		{ 1, 0, 0, 1 },
 		{ 0, 0, 1, 1 }
@@ -161,33 +161,34 @@ void CGLRenderer::SetupLights()
 
 	for (int i = 0; i < 3; i++)
 	{
-		GLenum id = GL_LIGHT1 + i;
-		if (!m_bLight[i]) { glDisable(id); continue; }
-		glEnable(id);
+		GLenum id = GL_LIGHT1 + i; //svetlo broj i
+		if (!m_bLight[i]) { glDisable(id); continue; } //ugaseno
+		glEnable(id); //upaljeno
 		glLightfv(id, GL_POSITION, pos[i]);
-		glLightfv(id, GL_SPOT_DIRECTION, dir[i]);
-		glLightf(id, GL_SPOT_CUTOFF, 30.0f);
+		glLightfv(id, GL_SPOT_DIRECTION, dir[i]); //osa kupe (oblik koje svetlo baca)
+		glLightf(id, GL_SPOT_CUTOFF, 30.0f); //polovina ugla kUPE -> cela  kupa je 60 siroka
 		glLightfv(id, GL_DIFFUSE, col[i]);
 		glLightfv(id, GL_SPECULAR, col[i]);
 	}
 }
-
+//boja svetla se mesa sa bojom materijala: boja_svetla x boja_materijala x intenzitet
 
 void CGLRenderer::DrawWall(float size, int n)
 {
 	//zid u XY ravni, centar u 0,0,0 normala +Z, podeljen na nxn kvadrata
-	float s = size / n;
+	float s = size / n; //stranica jednog kvadrata
 	glNormal3f(0, 0, 1);
 	glBegin(GL_QUADS);
 	for (int i = 0; i < n; i++)
 		for (int j = 0; j < n; j++)
 		{
-			float x = -size / 2 + i * s;
+			//x,y je donji levi ugao
+			float x = -size / 2 + i * s; //npr za size=20 x pocetno je -10-> centar u 000, -> -10 do 10 se prostire
 			float y = -size / 2 + j * s;
-			glVertex3f(x, y, 0);
-			glVertex3f(x + s, y, 0);
-			glVertex3f(x + s, y + s, 0);
-			glVertex3f(x, y + s, 0);
+			glVertex3f(x, y, 0); //donji levi
+			glVertex3f(x + s, y, 0); //donji desni
+			glVertex3f(x + s, y + s, 0);  //gornji desni
+			glVertex3f(x, y + s, 0); //gornji levi
 		}
 	glEnd();
 }
@@ -230,12 +231,12 @@ void CGLRenderer::DrawRoom()
 	glPopMatrix();
 }
 
-//postolje 
+//postolje - kutija sa 6 strana
 void CGLRenderer::DrawBox(float w, float h, float d)
 {
 	float x = w / 2, y = h / 2, z = d / 2;
 
-	glBegin(GL_QUADS);
+	glBegin(GL_QUADS); //svaka grupa od 4 temena ce biti jedan cetvorougao
 
 	// prednja
 	glNormal3f(0, 0, 1);
@@ -277,7 +278,7 @@ void CGLRenderer::DrawPedestal()
 	gluQuadricNormals(q, GLU_SMOOTH);
 
 	// polusfera (gornja polovina sfere, poluprečnik 3)
-	GLdouble eq[4] = { 0, 1, 0, 0 };
+	GLdouble eq[4] = { 0, 1, 0, 0 }; //odseca donju polovinu
 	glClipPlane(GL_CLIP_PLANE0, eq);
 	glEnable(GL_CLIP_PLANE0);
 	gluSphere(q, 3.0, 32, 16);
@@ -286,7 +287,7 @@ void CGLRenderer::DrawPedestal()
 	// valjak od y=1.5 do y=5
 	glPushMatrix();
 	glTranslatef(0, 2.5f, 0);
-	glRotatef(-90, 1, 0, 0);
+	glRotatef(-90, 1, 0, 0); //crta duz z+ ose, pa rotate okrece tu osu u +y gore
 	gluCylinder(q, 1.0, 1.0, 3.5, 32, 4);
 	glPopMatrix();
 
@@ -317,7 +318,7 @@ void CGLRenderer::DrawVase(bool bNormals)
 	const float R[15] = { 1.95f, 1.5f, 1.0f, 1.0f, 1.0f, 1.5f, 1.05f, 1.6f, 2.2f, 1.7f, 1.3f, 1.7f, 1.25f, 1.7f, 2.3f };
 	const float H = 0.6f;        // visina jednog sloja
 	const float Y0 = 6.0f;       // vaza stoji na kutiji
-	const int SL = 32;
+	const int SL = 32; //svaki sloj je quad strip: svaki dodati par daje novi cetvorougao
 
 	for (int i = 0; i < 14; i++)
 	{
